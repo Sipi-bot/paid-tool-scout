@@ -107,7 +107,7 @@ async function routerChat(R, router, signal, onDelta) {
   }
   // SSE stream -> accumulate text + tool calls, surface deltas
   let text = "";
-  const toolCalls = [];
+  const toolCalls = new Map();
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   let buf = "";
@@ -127,15 +127,25 @@ async function routerChat(R, router, signal, onDelta) {
       const d = (j.choices && j.choices[0] && j.choices[0].delta) || {};
       if (d.content) { text += d.content; onDelta && onDelta(d.content); }
       for (const tc of d.tool_calls || []) {
-        const k = tc.index ?? 0;
-        toolCalls[k] = toolCalls[k] || { id: tc.id || `call_${k}`, type: "function", function: { name: "", arguments: "" } };
-        if (tc.id) toolCalls[k].id = tc.id;
-        if (tc.function && tc.function.name) toolCalls[k].function.name += tc.function.name;
-        if (tc.function && tc.function.arguments) toolCalls[k].function.arguments += tc.function.arguments;
+        // OpenAI sends a numeric index per parallel call; Gemini sends unique ids
+        // and no index, so keying on index alone concatenated every parallel call
+        // into slot 0 (bug: "crypto_price_lookupgas_fees_snapshot"). Key by index
+        // when present, else by id, else by insertion order.
+        const key = tc.index !== undefined && tc.index !== null ? `i${tc.index}` : (tc.id || `n${toolCalls.size}`);
+        if (!toolCalls.has(key)) {
+          toolCalls.set(key, { id: tc.id || undefined, type: "function", function: { name: "", arguments: "" } });
+        }
+        const call = toolCalls.get(key);
+        if (tc.id) call.id = tc.id;
+        if (tc.function && tc.function.name) call.function.name += tc.function.name;
+        if (tc.function && tc.function.arguments) call.function.arguments += tc.function.arguments;
+        // Gemini 3 requires thought_signature (extra_content) echoed back with
+        // assistant tool_calls on the next turn; keep it untouched.
+        if (tc.extra_content) call.extra_content = { ...(call.extra_content || {}), ...tc.extra_content };
       }
     }
   }
-  return { text, toolCalls: toolCalls.filter(Boolean) };
+  return { text, toolCalls: [...toolCalls.values()].map((c, i) => ({ ...c, id: c.id || `call_${i}` })) };
 }
 
 // ---------- runtime ----------
@@ -363,7 +373,11 @@ export function createRuntime(opts = {}) {
       ], tools: [...uniqueTools.values()].map((t) => ({ type: t.type, function: t.function })), signal: ctx.signal }, ctx.signal, ctx.onDelta);
       if (reply.text) history.push({ role: "assistant", content: reply.text });
       if (!reply.toolCalls.length) return { text: reply.text, trace: R.trace, history };
-      history.push({ role: "assistant", tool_calls: reply.toolCalls.map((t) => ({ id: t.id, type: "function", function: { name: t.function.name, arguments: t.function.arguments } })), content: reply.text || "" });
+      history.push({ role: "assistant", tool_calls: reply.toolCalls.map((t) => {
+        const tc = { id: t.id, type: "function", function: { name: t.function.name, arguments: t.function.arguments } };
+        if (t.extra_content) tc.extra_content = t.extra_content; // Gemini thought_signature must travel back with tool_calls
+        return tc;
+      }), content: reply.text || "" });
       for (const tc of reply.toolCalls) {
         let fn = {};
         try { fn = JSON.parse(tc.function.arguments || "{}"); } catch { fn = {}; }
