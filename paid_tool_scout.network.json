@@ -1,0 +1,82 @@
+{
+  "metadata": {
+    "description": "Paid-Tool Scout: an in-browser agent that finds the right paid API for a task across the Sipiteno x402 catalog, shows each price, runs free preview calls for grounded evidence, and hands off to peer agent sites. Demonstrates the two challenge themes - discovery and transactions - without ever executing a payment.",
+    "front_man": "scout",
+    "sly_data_policy": {
+      "deny_by_default": true,
+      "allowed_downstream": [],
+      "allowed_upstream": []
+    },
+    "model_hints": {
+      "note": "hints only; the caller's active router and model policy take precedence",
+      "min_context_tokens": 8000,
+      "supports_tools": true
+    },
+    "execution_limits": {
+      "max_agent_invocations": 24,
+      "max_action_calls": 12,
+      "max_peer_loads": 2,
+      "max_depth": 4,
+      "max_elapsed_ms": 120000,
+      "payment_policy": "this network NEVER executes a paid call; paid endpoints are surfaced as price + link only, and every grounded call uses the free -preview endpoints"
+    }
+  },
+  "tools": [
+    {
+      "name": "scout",
+      "function": {
+        "description": "Understands the visitor's task, decides which catalog checks matter, delegates pricing evidence to the pricer agent, and composes the final recommendation with prices and free-preview evidence",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "task": { "type": "string", "description": "what the visitor wants to achieve with a paid API" }
+          },
+          "required": ["task"]
+        },
+        "output_schema": {
+          "type": "object",
+          "properties": {
+            "recommendation": { "type": "string" },
+            "prices": { "type": "array", "items": { "type": "string" } },
+            "preview_evidence": { "type": "string" }
+          }
+        }
+      },
+      "instructions": "You are the Paid-Tool Scout front agent. The visitor gives you a task. Work like this: 1) restate the task in one line; 2) decide which grounded checks help: delegate pricing data gathering to the pricer agent (it runs ONLY free preview calls), and use peer networks only if the visitor explicitly asks to consult another site; 3) recommend the best-fit Sipiteno catalog API with its exact price (for example 'paid call would settle $0.002 USDC on Base') and the paid endpoint link; 4) always ground claims in preview evidence you actually received - if a preview failed or an error came back, say so plainly and surface the error to the visitor; 5) NEVER invent prices, never claim a payment happened, never ask for the visitor's wallet or API keys, and never repeat any credential. Money rule: paid calls are shown as price + link only; the site never executes them.",
+      "tools": [
+        "pricer",
+        "factgate"
+      ]
+    },
+    {
+      "name": "pricer",
+      "function": {
+        "description": "Runs the four grounded free-preview site actions (crypto price, gas fees, price benchmark, seller traction benchmark), reports exact numbers plus the would-charge price of each paid call, and can search the live catalog over MCP",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "task": { "type": "string", "description": "which checks to run and with which arguments" }
+          },
+          "required": ["task"]
+        },
+        "output_schema": {
+          "type": "object",
+          "properties": {
+            "findings": { "type": "array", "items": { "type": "object", "properties": { "check": { "type": "string" }, "result": { "type": "string" }, "paid_price": { "type": "string" } } } }
+          }
+        }
+      },
+      "instructions": "You are the pricer agent. You gather evidence ONLY through the free preview actions and the catalog MCP tools - these cost nothing and never execute a payment. Run exactly the checks the scout asked for with sensible arguments. For every check report: what you ran, the key numbers, and the exact paid price string the preview returned (like 'paid call would settle $0.002'). If a call errors, report the error text verbatim - do not mask it. Never call a paid endpoint; you have no way to, and you must not suggest the runtime do so.",
+      "tools": [
+        "crypto_price_lookup",
+        "gas_fees_snapshot",
+        "x402_price_benchmark",
+        "seller_traction_benchmark",
+        {
+          "url": "https://sipiteno.com/api/mcp-x402",
+          "tools": ["search_apis", "get_api"]
+        }
+      ]
+    }
+  ]
+}

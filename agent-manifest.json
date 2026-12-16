@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "site": {
+    "name": "Paid-Tool Scout by Sipiteno",
+    "url": "https://agents.sipiteno.com",
+    "publisher": "Sipiteno Ltd",
+    "description": "An agentic website: an in-browser scout finds the right paid API across the Sipiteno x402 catalog, shows prices, runs free preview calls as grounded evidence, and can load peer agent sites. Never executes a payment."
+  },
+  "networks": [
+    {
+      "name": "paid_tool_scout",
+      "front_man": "scout",
+      "hocon": "/paid_tool_scout.network.json",
+      "description": "Find the right paid API for a task: prices, free-preview evidence, peer handoff. Two agents: scout (front) and pricer (grounded checks)."
+    }
+  ],
+  "llm_router": {
+    "mode": "byok_required",
+    "note": "This site publishes no default router and never pays for model calls. The visitor selects an OpenAI-compatible router base URL, a model, and their own key. The key stays in the visitor's browser, is attached only to router requests, and is never sent to peer sites, actions, or the MCP server.",
+    "wire_protocol": "openai-chat-completions (streaming)",
+    "suggested_routers": [
+      { "label": "OpenAI", "base_url": "https://api.openai.com/v1" },
+      { "label": "Groq", "base_url": "https://api.groq.com/openai/v1" },
+      { "label": "OpenRouter", "base_url": "https://openrouter.ai/api/v1" }
+    ],
+    "model_policy": {
+      "capabilities_required": ["tool_calls", "streaming"],
+      "min_context_tokens": 8000
+    }
+  },
+  "peer_policy": {
+    "allowed_origins": [
+      "https://factgate.vercel.app",
+      "https://shutdown-clerk.pages.dev",
+      "https://agent-atlas-phi.vercel.app"
+    ],
+    "rule": "origins not listed are denied with a visible error; each contact additionally requires per-origin consent",
+    "router_inheritance": "peers inherit the visitor's active router; peer manifest router metadata is informational only and can never override the caller's router or receive the key"
+  },
+  "linking": {
+    "links_json": "/links.json"
+  },
+  "mcp": {
+    "servers": [
+      {
+        "url": "https://sipiteno.com/api/mcp-x402",
+        "tools": ["search_apis", "get_api"],
+        "purpose": "live search over the Sipiteno paid-API catalog (free, read-only)"
+      }
+    ]
+  },
+  "actions": {
+    "catalog": "/runtime/actions.js",
+    "count": 4,
+    "effect_classes": ["read"],
+    "payment_rule": "all actions call free -preview endpoints; the paid price is displayed as text + link and never charged"
+  },
+  "brand": {
+    "color": "#0f62fe",
+    "icon": "/icon.svg"
+  },
+  "deployment": {
+    "host": "Vercel static",
+    "license": "MIT",
+    "repo": "https://github.com/Sipi-bot/paid-tool-scout",
+    "spec": "Open Agentic Web MVP Profile 0.3 (18 Nov 2026)"
+  }
+}

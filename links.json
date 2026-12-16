@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "networks": {
+    "paid_tool_scout": {
+      "factgate": "https://factgate.vercel.app/factgate",
+      "shutdown_clerk": "https://shutdown-clerk.pages.dev/shutdown_clerk",
+      "agent_atlas": "https://agent-atlas-phi.vercel.app/agent_atlas"
+    }
+  }
+}

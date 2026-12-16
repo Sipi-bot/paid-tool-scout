@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paid-Tool Scout - find the right paid API for your agent</title>
+<meta name="description" content="An agentic website: an in-browser scout finds the right paid API across the Sipiteno x402 catalog, shows the price, runs free preview calls as evidence, and can load peer agent sites. BYOK, no payments executed.">
+<link rel="canonical" href="https://agents.sipiteno.com/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  :root { --blue:#0f62fe; --ink:#111418; --mut:#5b6470; --bg:#f6f7f9; --card:#fff; --err:#b3261e; --ok:#0a7d33; --warn:#8a6100; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--card); border-bottom:1px solid #e3e6ea; padding:14px 20px; display:flex; gap:14px; align-items:baseline; }
+  header h1 { font-size:18px; margin:0; }
+  header .tag { color:var(--mut); font-size:13px; }
+  main { max-width:920px; margin:0 auto; padding:18px 16px 60px; }
+  .panel { background:var(--card); border:1px solid #e3e6ea; border-radius:10px; padding:14px; margin-bottom:14px; }
+  .panel h2 { font-size:14px; margin:0 0 8px; text-transform:uppercase; letter-spacing:.04em; color:var(--mut); }
+  label { font-size:13px; color:var(--mut); display:block; margin:6px 0 2px; }
+  input, select { width:100%; padding:8px 10px; border:1px solid #ccd2d9; border-radius:7px; font:inherit; background:#fff; }
+  button { font:inherit; border:1px solid #ccd2d9; background:#fff; border-radius:7px; padding:8px 12px; cursor:pointer; }
+  button.primary { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .row > * { flex:1; min-width:120px; }
+  .row button { flex:0 0 auto; }
+  #chat { min-height:220px; max-height:480px; overflow:auto; }
+  .msg { margin:8px 0; padding:10px 12px; border-radius:8px; white-space:pre-wrap; }
+  .msg.user { background:#e8f0fe; }
+  .msg.bot { background:var(--card); border:1px solid #e3e6ea; }
+  .msg.err { background:#fdecea; border:1px solid #f3c1bd; color:var(--err); }
+  .msg.note { background:#f4f6f8; color:var(--mut); font-size:13px; }
+  .msg.warn { background:#fff8e1; border:1px solid #ead49a; color:var(--warn); }
+  .msg.ok { background:#e9f6ec; border:1px solid #bfe3c8; color:var(--ok); }
+  .demo { display:flex; gap:8px; flex-wrap:wrap; }
+  .demo button { font-size:12.5px; }
+  #trace { font:12px/1.45 ui-monospace, Menlo, monospace; max-height:200px; overflow:auto; background:#0e1116; color:#c9d4e3; border-radius:8px; padding:10px; white-space:pre-wrap; }
+  .pill { display:inline-block; background:#eef1f4; border-radius:20px; padding:2px 10px; font-size:12px; color:var(--mut); margin-right:6px; }
+  dialog { border:none; border-radius:10px; padding:18px; max-width:420px; box-shadow:0 10px 40px rgba(0,0,0,.25); }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  dialog h3 { margin:0 0 6px; font-size:15px; }
+  dialog .o { font:13px ui-monospace, Menlo, monospace; background:#f0f2f5; padding:6px 8px; border-radius:6px; word-break:break-all; }
+  footer { color:var(--mut); font-size:12.5px; text-align:center; margin-top:26px; }
+  a { color:var(--blue); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Paid-Tool Scout</h1>
+  <span class="tag">an Open Agentic Web site by Sipiteno · runs in your browser · never executes a payment</span>
+</header>
+<main>
+  <div class="panel">
+    <h2>Bring your own key (required - this site never pays for model calls)</h2>
+    <div class="row">
+      <div><label for="r-base">Router base URL (OpenAI-compatible)</label><input id="r-base" placeholder="https://api.groq.com/openai/v1" value="https://api.groq.com/openai/v1"></div>
+      <div><label for="r-model">Model</label><input id="r-model" placeholder="llama-3.3-70b-versatile" value="llama-3.3-70b-versatile"></div>
+      <div><label for="r-key">API key (stored in YOUR browser only)</label><input id="r-key" type="password" placeholder="sk-..."></div>
+      <div style="flex:0 0 auto"><button id="r-save">Save profile</button> <button id="r-del" title="delete stored profile">Delete</button></div>
+    </div>
+    <p class="note msg" style="margin:8px 0 0">The key is attached only to requests to the router you chose. It is never put in URLs, prompts, action arguments, traces, or sent to peer sites or the MCP server. <span id="r-state" class="pill">no profile saved</span></p>
+  </div>
+
+  <div class="panel">
+    <h2>Ask the scout</h2>
+    <div id="chat"></div>
+    <div class="row" style="margin-top:10px">
+      <input id="q" placeholder="e.g. Which Sipiteno API tells me if my x402 seller month is real buying? Show prices.">
+      <button class="primary" id="go">Run scout</button>
+      <button id="stop" disabled>Stop</button>
+    </div>
+    <div style="margin-top:8px">
+      <span class="pill">try:</span>
+      <button class="demo-q" data-q="Is a month of $37.5 from 9 buyers with 48% top share real buying? Which tool answers this and what does it cost?">seller traction</button>
+      <button class="demo-q" data-q="What is BTC at right now and what gas fees look like? Which paid APIs give this and at what price?">crypto + gas</button>
+      <button class="demo-q" data-q="I want to price a new x402 API at $0.01 per call. Is that above or below the market median? What would the paid benchmark call cost?">price benchmark</button>
+      <button class="demo-q" data-q="Before I buy from an x402 seller I want a trust check - consult the factgate peer network about sipiteno.com">consult a peer</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Conformance demo: visible errors (spec section 6)</h2>
+    <div class="demo">
+      <button id="d-invalid">invalid network</button>
+      <button id="d-cycle">composition cycle</button>
+      <button id="d-budget">over budget</button>
+      <button id="d-origin">denied origin</button>
+    </div>
+    <p class="msg note" style="margin:8px 0 0">Each button runs a real scenario in the same runtime and shows the exact error the spec requires - nothing is faked.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Execution trace (origins contacted, consent decisions, calls, receipts - no secrets)</h2>
+    <div id="trace">idle</div>
+  </div>
+
+  <footer>
+    Spec: <a href="https://github.com/cognizant-ai-labs/agentic-web">Open Agentic Web MVP Profile 0.3</a> ·
+    Manifest: <a href="/agent-manifest.json">agent-manifest.json</a> ·
+    Network: <a href="/paid_tool_scout.network.json">paid_tool_scout.network.json</a> ·
+    Peers: <a href="/links.json">links.json</a> ·
+    Checks: <a href="/CHECKLOG.md">CHECKLOG.md</a> ·
+    <a href="https://github.com/Sipi-bot/paid-tool-scout">source (MIT)</a>
+  </footer>
+</main>
+
+<dialog id="consent">
+  <h3>Allow contact with this origin?</h3>
+  <p style="font-size:13.5px">Purpose: <b id="c-purpose"></b></p>
+  <div class="o" id="c-origin"></div>
+  <p style="font-size:12.5px;color:var(--mut)">Your API key is never included in this contact. Approval is remembered for this tab session only.</p>
+  <div class="row" style="display:flex; gap:8px; margin-top:12px">
+    <button id="c-yes" class="primary" style="flex:1">Allow</button>
+    <button id="c-no" style="flex:1">Deny</button>
+  </div>
+</dialog>
+
+<script type="module">
+import { createRuntime, validateNetwork, detectCycles, AgentWebError } from "/runtime/engine.js";
+import { actionMap, SITE_ACTIONS } from "/runtime/actions.js";
+
+const $ = (id) => document.getElementById(id);
+const chat = $("chat"), traceEl = $("trace");
+
+// --- BYOK profile (localStorage, origin-scoped, deletable) ---
+const PK = "scout.byok.profile";
+function loadProfile() { try { return JSON.parse(localStorage.getItem(PK) || "null"); } catch { return null; } }
+function saveProfile() {
+  const p = { baseUrl: $("r-base").value.trim(), model: $("r-model").value.trim(), apiKey: $("r-key").value.trim(), requiresKey: true };
+  localStorage.setItem(PK, JSON.stringify(p));
+  $("r-state").textContent = `profile saved: ${p.baseUrl} / ${p.model}`;
+}
+function deleteProfile() { localStorage.removeItem(PK); $("r-key").value = ""; $("r-state").textContent = "profile deleted"; }
+$("r-save").onclick = saveProfile; $("r-del").onclick = deleteProfile;
+(function init() { const p = loadProfile(); if (p) { $("r-base").value = p.baseUrl; $("r-model").value = p.model; $("r-state").textContent = `profile saved: ${p.baseUrl} / ${p.model}`; } })();
+
+function myRouter() {
+  const p = loadProfile();
+  const base = $("r-base").value.trim(), model = $("r-model").value.trim(), apiKey = $("r-key").value.trim() || (p && p.apiKey) || "";
+  return { baseUrl: base, model, apiKey, requiresKey: true };
+}
+
+// --- UI helpers ---
+function say(cls, text) { const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = text; chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d; }
+function showTrace(trace) {
+  traceEl.textContent = (trace || []).map((t) => {
+    const rest = Object.entries(t).filter(([k]) => k !== "at" && k !== "type").map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v).slice(0, 80) : String(v).slice(0, 80)}`).join(" ");
+    return `${new Date(t.at).toISOString().slice(11, 19)} ${t.type} ${rest}`;
+  }).join("\n") || "idle";
+}
+
+// consent dialog (per-origin, session-scoped)
+let consentResolver = null;
+$("c-yes").onclick = () => { $("consent").close(); consentResolver(true); };
+$("c-no").onclick = () => { $("consent").close(); consentResolver(false); };
+async function askConsent({ origin, purpose }) {
+  $("c-origin").textContent = origin; $("c-purpose").textContent = purpose;
+  $("consent").showModal();
+  return new Promise((r) => { consentResolver = r; });
+}
+
+// publisher links.json loaded at boot; user overrides live in localStorage only
+fetch("/links.json").then(r => r.json()).then(j => { window.__links = j; }).catch(() => { window.__links = { networks: {} } });
+
+function makeRuntime(router) {
+  return createRuntime({
+    actions: actionMap(),
+    links: { networks: (window.__links && window.__links.networks) || {} },
+    peerPolicy: { allowed_origins: ["https://factgate.vercel.app", "https://shutdown-clerk.pages.dev", "https://agent-atlas-phi.vercel.app"] },
+    router,
+    consent: askConsent,
+    onTrace: () => showTrace(rt && rt.trace),
+    slyData: { demo_marker: "scout-session" }, // deny-by-default: NOT forwarded to peers (allow-list is empty)
+    allowedSlyFields: [],
+    budget: { max_agent_invocations: 24, max_action_calls: 12, max_peer_loads: 2, max_depth: 4, max_elapsed_ms: 120000 },
+  });
+}
+
+let rt = null, aborter = null;
+async function run(netInput) {
+  chat.querySelectorAll(".msg.err,.msg.warn,.msg.ok").forEach(n => n.remove());
+  rt = makeRuntime(myRouter());
+  aborter = new AbortController();
+  $("go").disabled = true; $("stop").disabled = false;
+  const live = say("bot", "working…");
+  let first = true;
+  try {
+    const out = await rt.run(window.__net, netInput, {
+      signal: aborter.signal,
+      onDelta: (d) => { if (first) { live.textContent = ""; first = false; } live.textContent += d; showTrace(rt.trace); },
+      onToolResult: (name, result) => { showTrace(rt.trace); if (result && result.error) say("warn", `tool ${name} reported: ${JSON.stringify(result).slice(0, 240)}`); else say("note", `· ${name} ok: ${JSON.stringify(result).slice(0, 200)}…`); },
+    });
+    if (first) live.textContent = out.text || "(empty reply)";
+    showTrace(out.trace);
+    say("ok", "done - trace above shows every origin contacted, consent decision and call. No key left your browser.");
+  } catch (e) {
+    live.remove();
+    if (e instanceof AgentWebError) say("err", `visible error [${e.code}] ${e.message}${Object.keys(e.details).length ? " · " + JSON.stringify(e.details) : ""}`);
+    else say("err", String(e.message || e));
+    showTrace(rt ? rt.trace : []);
+  } finally {
+    $("go").disabled = false; $("stop").disabled = true;
+  }
+}
+
+$("go").onclick = () => { const q = $("q").value.trim(); if (!q) return; say("user", q); $("q").value = ""; run(q); };
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") $("go").onclick(); });
+$("stop").onclick = () => aborter && aborter.abort();
+document.querySelectorAll(".demo-q").forEach((b) => b.onclick = () => { $("q").value = b.dataset.q; $("go").onclick(); });
+
+// load our own network for normal runs
+fetch("/paid_tool_scout.network.json").then(r => r.json()).then(j => { window.__net = j; validateNetwork(j); detectCycles(j); say("note", "network paid_tool_scout loaded and validated (2 agents: scout -> pricer, 4 free-preview actions + catalog MCP)."); });
+
+// --- conformance demo buttons: real scenarios, visible typed errors ---
+$("d-invalid").onclick = () => {
+  try { validateNetwork({ metadata: {}, tools: [{ name: "a" }, { name: "a" }], front_man: "ghost" }); say("warn", "unexpectedly valid"); }
+  catch (e) { say("err", `visible error [${e.code}] ${e.message} · ${JSON.stringify(e.details)}`); }
+};
+$("d-cycle").onclick = () => {
+  const cyc = { metadata: { description: "x" }, tools: [
+    { name: "a", function: { description: "x" }, tools: ["b"] },
+    { name: "b", function: { description: "x" }, tools: ["a"] },
+  ], front_man: "a" };
+  try { detectCycles(cyc); say("warn", "unexpectedly acyclic"); }
+  catch (e) { say("err", `visible error [${e.code}] ${e.message}`); }
+};
+$("d-budget").onclick = async () => {
+  const { createRuntime } = await import("/runtime/engine.js");
+  const rr = makeRuntime(myRouter());
+  rr.budget.max_agent_invocations = 0; // nothing left to spend
+  try {
+    const small = { metadata: { description: "x" }, tools: [{ name: "a", function: { description: "x" }, instructions: "noop", tools: [] }], front_man: "a" };
+    await rr.run(small, "go");
+    say("warn", "unexpectedly under budget");
+  } catch (e) { say("err", `visible error [${e.code}] ${e.message}`); }
+};
+$("d-origin").onclick = async () => {
+  const rr = makeRuntime(myRouter());
+  // a real, listed agentic site - but its origin is NOT in our peer_policy
+  const small = { metadata: { description: "x" }, tools: [{ name: "a", function: { description: "x" }, instructions: "try the peer once and report exactly what happens", tools: ["https://bacajelas-agentic.web.app/bacajelas"] }], front_man: "a" };
+  try {
+    await rr.run(small, "ask the peer", {
+      onToolResult: (name, result) => {
+        if (result && result.error) say("err", `visible error from ${name}: ${result.error} · origin https://bacajelas-agentic.web.app is not in peer_policy.allowed_origins`);
+      },
+    });
+    const t = rr.trace.find((x) => x.type === "tool_error" && x.code === "denied_origin");
+    if (t) say("err", `visible error [denied_origin] origin https://bacajelas-agentic.web.app is not in peer_policy.allowed_origins - no request was sent to it`);
+    else say("warn", "no denied_origin observed");
+  } catch (e) { say("err", `visible error [${e.code}] ${e.message}`); }
+};
+</script>
+</body>
+</html>
