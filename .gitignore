@@ -2,3 +2,4 @@ Node modules, logs
 node_modules/
 .env
 .vercel
+.env*
