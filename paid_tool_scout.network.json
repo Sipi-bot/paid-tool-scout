@@ -29,16 +29,30 @@
         "input_schema": {
           "type": "object",
           "properties": {
-            "task": { "type": "string", "description": "what the visitor wants to achieve with a paid API" }
+            "task": {
+              "type": "string",
+              "description": "what the visitor wants to achieve with a paid API"
+            }
           },
-          "required": ["task"]
+          "required": [
+            "task"
+          ]
         },
         "output_schema": {
           "type": "object",
           "properties": {
-            "recommendation": { "type": "string" },
-            "prices": { "type": "array", "items": { "type": "string" } },
-            "preview_evidence": { "type": "string" }
+            "recommendation": {
+              "type": "string"
+            },
+            "prices": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "preview_evidence": {
+              "type": "string"
+            }
           }
         }
       },
@@ -55,28 +69,57 @@
         "input_schema": {
           "type": "object",
           "properties": {
-            "task": { "type": "string", "description": "which checks to run and with which arguments" }
+            "task": {
+              "type": "string",
+              "description": "which checks to run and with which arguments"
+            }
           },
-          "required": ["task"]
+          "required": [
+            "task"
+          ]
         },
         "output_schema": {
           "type": "object",
           "properties": {
-            "findings": { "type": "array", "items": { "type": "object", "properties": { "check": { "type": "string" }, "result": { "type": "string" }, "paid_price": { "type": "string" } } } }
+            "findings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "check": {
+                    "type": "string"
+                  },
+                  "result": {
+                    "type": "string"
+                  },
+                  "paid_price": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
           }
         }
       },
       "instructions": "You are the pricer agent. You gather evidence ONLY through the free preview actions and the catalog MCP tools - these cost nothing and never execute a payment. Run exactly the checks the scout asked for with sensible arguments. For every check report: what you ran, the key numbers, and the exact paid price string the preview returned (like 'paid call would settle $0.002'). If a call errors, report the error text verbatim - do not mask it. Never call a paid endpoint; you have no way to, and you must not suggest the runtime do so.",
       "tools": [
-        "crypto_price_lookup",
-        "gas_fees_snapshot",
-        "x402_price_benchmark",
-        "seller_traction_benchmark",
         {
           "url": "https://sipiteno.com/api/mcp-x402",
-          "tools": ["search_apis", "get_api"]
+          "tools": [
+            "search_apis",
+            "get_api",
+            "crypto_price",
+            "gas_fees",
+            "x402_price_benchmark",
+            "x402_seller_traction_benchmark"
+          ]
         }
       ]
     }
-  ]
+  ],
+  "link_slots": {
+    "factgate": "https://factgate.vercel.app/factgate",
+    "shutdown_clerk": "https://shutdown-clerk.pages.dev/shutdown_clerk",
+    "agent_atlas": "https://agent-atlas-phi.vercel.app/agent_atlas"
+  }
 }

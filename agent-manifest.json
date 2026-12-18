@@ -19,12 +19,24 @@
     "note": "This site publishes no default router and never pays for model calls. The visitor selects an OpenAI-compatible router base URL, a model, and their own key. The key stays in the visitor's browser, is attached only to router requests, and is never sent to peer sites, actions, or the MCP server.",
     "wire_protocol": "openai-chat-completions (streaming)",
     "suggested_routers": [
-      { "label": "OpenAI", "base_url": "https://api.openai.com/v1" },
-      { "label": "Groq", "base_url": "https://api.groq.com/openai/v1" },
-      { "label": "OpenRouter", "base_url": "https://openrouter.ai/api/v1" }
+      {
+        "label": "OpenAI",
+        "base_url": "https://api.openai.com/v1"
+      },
+      {
+        "label": "Groq",
+        "base_url": "https://api.groq.com/openai/v1"
+      },
+      {
+        "label": "OpenRouter",
+        "base_url": "https://openrouter.ai/api/v1"
+      }
     ],
     "model_policy": {
-      "capabilities_required": ["tool_calls", "streaming"],
+      "capabilities_required": [
+        "tool_calls",
+        "streaming"
+      ],
       "min_context_tokens": 8000
     }
   },
@@ -44,7 +56,10 @@
     "servers": [
       {
         "url": "https://sipiteno.com/api/mcp-x402",
-        "tools": ["search_apis", "get_api"],
+        "tools": [
+          "search_apis",
+          "get_api"
+        ],
         "purpose": "live search over the Sipiteno paid-API catalog (free, read-only)"
       }
     ]
@@ -52,7 +67,9 @@
   "actions": {
     "catalog": "/runtime/actions.js",
     "count": 4,
-    "effect_classes": ["read"],
+    "effect_classes": [
+      "read"
+    ],
     "payment_rule": "all actions call free -preview endpoints; the paid price is displayed as text + link and never charged"
   },
   "brand": {
@@ -64,5 +81,11 @@
     "license": "MIT",
     "repo": "https://github.com/Sipi-bot/paid-tool-scout",
     "spec": "Open Agentic Web MVP Profile 0.3 (18 Nov 2026)"
-  }
+  },
+  "allowed_peers": [
+    "https://sipiteno.com",
+    "https://factgate.vercel.app",
+    "https://shutdown-clerk.pages.dev",
+    "https://agent-atlas-phi.vercel.app"
+  ]
 }
