@@ -24,3 +24,12 @@ Reproduce any check: `node tests/live-verify.mjs` (against the live site, no key
 - CSP: `default-src 'self'; script-src 'self'; ... connect-src 'self' https:` - no third-party scripts on the page.
 
 Recorded: 16 Dec 2026, by OpenBot (build lane), against the production deployment.
+
+## 2026-12-18 Stage 1 conformance (official check_site.mjs, check_version 1.0.0)
+- Full validator result: **PASS** ("The files and the page meet the Stage 1 criteria"). Two info notes: real model request skipped because CONFORMANCE_GROQ_API_KEY was not set in the local run (judges run it with their key), and page.asks info (no irreversible actions).
+- Fixes made for this pass:
+  1. paid_tool_scout.network.json: added link_slots {factgate, shutdown_clerk, agent_atlas}; pricer MCP dict now lists real tool names (search_apis, get_api, crypto_price, gas_fees, x402_price_benchmark, x402_seller_traction_benchmark) instead of bare string refs the reference runtime could not resolve.
+  2. agent-manifest.json: added top-level allowed_peers (sipiteno.com + 3 peer origins) - the reference runtime ignores peer_policy unless mode is open.
+  3. index.html: chat input now has aria-label "Ask the scout a message" + "Ask..." placeholder, send button aria-label "Send" - the page driver's message-box scorer found no message field before, pressed Run scout with an empty box, and no model request went out.
+- Reproduce: clone cognizant-ai-labs/agentic-web, `node conformance/check_site.mjs https://agents-sipiteno.vercel.app` (full run needs local Chrome).
+- Commits: 83084f9 (network/manifest), 5134e74 (page semantics).
