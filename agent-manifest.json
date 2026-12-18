@@ -58,7 +58,11 @@
         "url": "https://sipiteno.com/api/mcp-x402",
         "tools": [
           "search_apis",
-          "get_api"
+          "get_api",
+          "crypto_price",
+          "gas_fees",
+          "x402_price_benchmark",
+          "x402_seller_traction_benchmark"
         ],
         "purpose": "live search over the Sipiteno paid-API catalog (free, read-only)"
       }
